@@ -4,8 +4,8 @@ package framework
 type Severity int
 
 const (
-	SeverityError   Severity = iota // Pod is broken or cannot start
-	SeverityWarning                 // Pod is degraded but partially functional
+	SeverityError   Severity = iota // Object is broken or cannot start
+	SeverityWarning                 // Object is degraded but partially functional
 	SeverityInfo                    // Noteworthy but not necessarily a problem
 )
 

@@ -85,7 +85,12 @@ func (c *Client) GetPod(ctx context.Context, namespace, name string) (*corev1.Po
 
 // ListPods lists all pods in the given namespace.
 // If namespace is empty, lists pods across all namespaces.
-func (c *Client) ListPods(ctx context.Context, namespace string) (*corev1.PodList, error) {
+func (c *Client) ListPods(ctx context.Context, namespace string, labelSelector string) (*corev1.PodList, error) {
+	if labelSelector != "" {
+		return c.clientset.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{
+			LabelSelector: labelSelector,
+		})
+	}
 	return c.clientset.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
 }
 
@@ -102,6 +107,18 @@ func (c *Client) GetEvents(ctx context.Context, namespace, objectName string) (*
 // This is useful for checking node conditions when pods fail to schedule.
 func (c *Client) GetNode(ctx context.Context, name string) (*corev1.Node, error) {
 	return c.clientset.CoreV1().Nodes().Get(ctx, name, metav1.GetOptions{})
+}
+
+// GetSvc retrieves a specific service by name from the given namespace.
+// Returns an error if the service is not found or cannot be accessed.
+func (c *Client) GetSvc(ctx context.Context, namespace, name string) (*corev1.Service, error) {
+	return c.clientset.CoreV1().Services(namespace).Get(ctx, name, metav1.GetOptions{})
+}
+
+// ListServices lists all services in the given namespace.
+// If namespace is empty, lists services across all namespaces.
+func (c *Client) ListServices(ctx context.Context, namespace string) (*corev1.ServiceList, error) {
+	return c.clientset.CoreV1().Services(namespace).List(ctx, metav1.ListOptions{})
 }
 
 // ListNodes lists all nodes in the cluster.
@@ -121,4 +138,3 @@ func (c *Client) Clientset() *kubernetes.Clientset {
 func (c *Client) CheckConnection(ctx context.Context) (*version.Info, error) {
 	return c.clientset.Discovery().ServerVersion()
 }
-

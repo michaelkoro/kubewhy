@@ -95,7 +95,7 @@ func diagnoseSinglePod(ctx context.Context, analyzer *pod.PodAnalyzer, ns, name 
 // diagnoseAllPods fetches every pod in the namespace, analyzes each one, and
 // prints only those with issues. Finishes with an analyzed/issues summary line.
 func diagnoseAllPods(ctx context.Context, client *k8s.Client, analyzer *pod.PodAnalyzer, ns string) error {
-	podList, err := client.ListPods(ctx, ns)
+	podList, err := client.ListPods(ctx, ns, "")
 	if err != nil {
 		return fmt.Errorf("listing pods: %w", err)
 	}
@@ -118,4 +118,3 @@ func diagnoseAllPods(ctx context.Context, client *k8s.Client, analyzer *pod.PodA
 	fmt.Printf("Analyzed %d pod(s), %d with issues.\n", len(podList.Items), issueCount)
 	return nil
 }
-
