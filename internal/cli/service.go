@@ -78,12 +78,12 @@ func runServiceDiagnosis(cmd *cobra.Command, args []string) error {
 // diagnoseSingleSvc analyzes one service by name and prints its full diagnosis,
 // including a healthy confirmation when no issues are found.
 func diagnoseSingleSvc(ctx context.Context, analyzer *svc.SvcAnalyzer, ns, name string) error {
-	/*diagnosis, err := analyzer.Analyze(ctx, ns, name)
+	diagnosis, err := analyzer.Analyze(ctx, ns, name)
 	if err != nil {
 		return err
 	}
 
-	fmt.Print(diagnosis.Format())*/
+	fmt.Print(diagnosis.Format())
 	return nil
 }
 func diagnoseAllSvcs(ctx context.Context, client *k8s.Client, analyzer *svc.SvcAnalyzer, ns string) error {
