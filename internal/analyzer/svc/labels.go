@@ -1,15 +1,13 @@
 package svc
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/michaelkoro/kubewhy/internal/analyzer/framework"
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
 )
 
-func (a *SvcAnalyzer) checkSelectorLabels(ctx context.Context, svc *corev1.Service, events *corev1.EventList) []framework.DiagnosisResult {
+func (a *SvcAnalyzer) checkSelectorLabels(svc *corev1.Service, selectedPods selectedPods) []framework.DiagnosisResult {
 	selectorLabels := svc.Spec.Selector
 	if len(selectorLabels) == 0 {
 		return []framework.DiagnosisResult{
@@ -22,19 +20,18 @@ func (a *SvcAnalyzer) checkSelectorLabels(ctx context.Context, svc *corev1.Servi
 			},
 		}
 	}
-	pods, err := a.client.ListPods(context.Background(), svc.Namespace, labels.Set(selectorLabels).String())
-	if err != nil {
+	if selectedPods.err != nil {
 		return []framework.DiagnosisResult{
 			{
 				Severity:   framework.SeverityError,
 				Category:   "SelectorLabels",
 				Summary:    "Error occurred while fetching pods",
-				Details:    fmt.Sprintf("Failed to list pods for service %s/%s: %v", svc.Namespace, svc.Name, err),
+				Details:    fmt.Sprintf("Failed to list pods for service %s/%s: %v", svc.Namespace, svc.Name, selectedPods.err),
 				Suggestion: "Check the Kubernetes API server logs for more details.",
 			},
 		}
 	}
-	if len(pods.Items) == 0 {
+	if len(selectedPods.items) == 0 {
 		return []framework.DiagnosisResult{
 			{
 				Severity:   framework.SeverityWarning,

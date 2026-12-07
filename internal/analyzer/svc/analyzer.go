@@ -32,7 +32,7 @@ func (a *SvcAnalyzer) Analyze(ctx context.Context, namespace, svcName string) (*
 		return nil, fmt.Errorf("fetching events for %s/%s: %w", namespace, svcName, err)
 	}
 
-	issues := a.runChecks(svc, eventList)
+	issues := a.runChecks(ctx, svc, eventList)
 	return &SvcDiagnosis{
 		ServiceName: svcName,
 		Namespace:   namespace,
@@ -41,14 +41,18 @@ func (a *SvcAnalyzer) Analyze(ctx context.Context, namespace, svcName string) (*
 	}, nil
 }
 
-func (a *SvcAnalyzer) runChecks(svc *corev1.Service, events *corev1.EventList) []framework.DiagnosisResult {
-	checkers := []func(context.Context, *corev1.Service, *corev1.EventList) []framework.DiagnosisResult{
-		a.checkSelectorLabels, // labels.go   — service selector labels failures
+func (a *SvcAnalyzer) runChecks(ctx context.Context, svc *corev1.Service, events *corev1.EventList) []framework.DiagnosisResult {
+	selectedPods := a.selectPods(ctx, svc)
+	var issues []framework.DiagnosisResult
+
+	issues = append(issues, a.checkSelectorLabels(svc, selectedPods)...)
+
+	checkers := []func(*corev1.Service, *corev1.EventList) []framework.DiagnosisResult{
+		//a.checkSelectorLabels, // labels.go   — service selector labels failures
 	}
 
-	var issues []framework.DiagnosisResult
 	for _, check := range checkers {
-		issues = append(issues, check(context.Background(), svc, events)...)
+		issues = append(issues, check(svc, events)...)
 	}
 	return issues
 }
