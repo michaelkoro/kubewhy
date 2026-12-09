@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -29,9 +30,9 @@ func TestInitContainerDiagnosis(t *testing.T) {
 // produces CrashLoopBackOff in InitContainerStatuses.
 func testInitCrashLoop(t *testing.T) {
 	podName := fmt.Sprintf("test-init-crashloop-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — init container crash loop", podName)
+	framework.TLog(t, "deploying pod %q — init container crash loop", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyOnFailure,
@@ -46,7 +47,7 @@ func testInitCrashLoop(t *testing.T) {
 				Command: []string{"sh", "-c", "sleep 3600"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForInitContainerWaitingReason(t, podName, "CrashLoopBackOff", defaultTimeout)
 	assertCategory(t, podName, "InitCrashLoop")
@@ -57,9 +58,9 @@ func testInitCrashLoop(t *testing.T) {
 // in ImagePullBackOff and blocking the regular containers from starting.
 func testInitImagePull(t *testing.T) {
 	podName := fmt.Sprintf("test-init-imagepull-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — init container bad image reference", podName)
+	framework.TLog(t, "deploying pod %q — init container bad image reference", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -74,7 +75,7 @@ func testInitImagePull(t *testing.T) {
 				Command: []string{"sh", "-c", "sleep 3600"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForInitContainerWaitingReason(t, podName, "ImagePullBackOff", defaultTimeout)
 	assertCategory(t, podName, "InitImagePull")

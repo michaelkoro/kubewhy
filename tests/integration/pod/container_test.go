@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -21,7 +22,7 @@ import (
 
 // defaultTimeout is how long each test waits for a pod to reach its target
 // failure state before giving up. k3d is fast, but image pulls can be slow.
-const defaultTimeout = 90 * time.Second
+const defaultTimeout = 180 * time.Second
 
 // TestContainerDiagnosis runs all container-level failure scenarios as
 // isolated subtests. Each subtest deploys a deliberately broken pod, waits
@@ -42,9 +43,9 @@ func TestContainerDiagnosis(t *testing.T) {
 // will repeatedly attempt and fail to pull it, landing in ImagePullBackOff.
 func testImagePull(t *testing.T) {
 	podName := fmt.Sprintf("test-imagepull-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — bad image reference", podName)
+	framework.TLog(t, "deploying pod %q — bad image reference", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -54,7 +55,7 @@ func testImagePull(t *testing.T) {
 				ImagePullPolicy: corev1.PullAlways,
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForWaitingReason(t, podName, "ImagePullBackOff", defaultTimeout)
 	assertCategory(t, podName, "ImagePull")
@@ -64,9 +65,9 @@ func testImagePull(t *testing.T) {
 // After enough restarts Kubernetes puts it into CrashLoopBackOff.
 func testCrashLoop(t *testing.T) {
 	podName := fmt.Sprintf("test-crashloop-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — crash loop", podName)
+	framework.TLog(t, "deploying pod %q — crash loop", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			// OnFailure causes Kubernetes to restart the container after each
@@ -78,7 +79,7 @@ func testCrashLoop(t *testing.T) {
 				Command: []string{"sh", "-c", "exit 1"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForWaitingReason(t, podName, "CrashLoopBackOff", defaultTimeout)
 	assertCategory(t, podName, "CrashLoop")
@@ -91,9 +92,9 @@ func testCrashLoop(t *testing.T) {
 // current or last-terminated state — both are checked by checkOOMKilled.
 func testOOMKilled(t *testing.T) {
 	podName := fmt.Sprintf("test-oomkilled-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — OOM killed", podName)
+	framework.TLog(t, "deploying pod %q — OOM killed", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyOnFailure,
@@ -112,7 +113,7 @@ func testOOMKilled(t *testing.T) {
 				},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForTerminatedReason(t, podName, "OOMKilled", defaultTimeout)
 	assertCategory(t, podName, "OOMKilled")
@@ -123,9 +124,9 @@ func testOOMKilled(t *testing.T) {
 // Terminated reason "StartError".
 func testRuntimeError(t *testing.T) {
 	podName := fmt.Sprintf("test-runtimeerr-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — runtime error", podName)
+	framework.TLog(t, "deploying pod %q — runtime error", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -135,7 +136,7 @@ func testRuntimeError(t *testing.T) {
 				Command: []string{"/this-binary-does-not-exist"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForTerminatedReason(t, podName, "StartError", defaultTimeout)
 	assertCategory(t, podName, "RuntimeError")

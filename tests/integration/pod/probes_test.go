@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -31,9 +32,9 @@ func TestProbeDiagnosis(t *testing.T) {
 // killed, which is well beyond the polling and analysis time.
 func testLivenessProbeFailure(t *testing.T) {
 	podName := fmt.Sprintf("test-liveness-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — always-failing liveness probe", podName)
+	framework.TLog(t, "deploying pod %q — always-failing liveness probe", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			// Never restart after the liveness-induced kill so the pod stays in
@@ -58,7 +59,7 @@ func testLivenessProbeFailure(t *testing.T) {
 				},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForUnhealthyEvent(t, podName, defaultTimeout)
 	assertCategory(t, podName, "ProbeFailure")
@@ -70,9 +71,9 @@ func testLivenessProbeFailure(t *testing.T) {
 // the timing safe regardless of how long analysis takes.
 func testReadinessProbeFailure(t *testing.T) {
 	podName := fmt.Sprintf("test-readiness-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — always-failing readiness probe", podName)
+	framework.TLog(t, "deploying pod %q — always-failing readiness probe", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -92,7 +93,7 @@ func testReadinessProbeFailure(t *testing.T) {
 				},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForContainersNotReady(t, podName, defaultTimeout)
 	assertCategory(t, podName, "ProbeFailure")

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -29,9 +30,9 @@ func TestPendingDiagnosis(t *testing.T) {
 // with reason "Insufficient cpu".
 func testInsufficientCPU(t *testing.T) {
 	podName := fmt.Sprintf("test-insufficient-cpu-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — excessive CPU request (9999 cores)", podName)
+	framework.TLog(t, "deploying pod %q — excessive CPU request (9999 cores)", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -46,7 +47,7 @@ func testInsufficientCPU(t *testing.T) {
 				},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForUnschedulable(t, podName, defaultTimeout)
 	assertCategory(t, podName, "Scheduling")
@@ -58,9 +59,9 @@ func testInsufficientCPU(t *testing.T) {
 // exist on any node.
 func testNodeAffinityMismatch(t *testing.T) {
 	podName := fmt.Sprintf("test-affinity-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — unsatisfied RequiredDuringScheduling node affinity", podName)
+	framework.TLog(t, "deploying pod %q — unsatisfied RequiredDuringScheduling node affinity", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -83,7 +84,7 @@ func testNodeAffinityMismatch(t *testing.T) {
 				Command: []string{"sh", "-c", "sleep 3600"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForUnschedulable(t, podName, defaultTimeout)
 	assertCategory(t, podName, "Scheduling")

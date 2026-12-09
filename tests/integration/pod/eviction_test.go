@@ -32,9 +32,9 @@ func TestEvictionDiagnosis(t *testing.T) {
 // The analyzer should report the Eviction category.
 func testEvicted(t *testing.T) {
 	podName := fmt.Sprintf("test-eviction-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — will patch status to simulate eviction", podName)
+	framework.TLog(t, "deploying pod %q — will patch status to simulate eviction", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			RestartPolicy: corev1.RestartPolicyNever,
@@ -44,7 +44,7 @@ func testEvicted(t *testing.T) {
 				Command: []string{"sh", "-c", "sleep 3600"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForPodRunning(t, podName, defaultTimeout)
 
@@ -64,7 +64,7 @@ func testEvicted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("patch pod %q status: %v", podName, err)
 	}
-	tLog(t, "patched pod %q status to Phase=Failed, Reason=Evicted", podName)
+	framework.TLog(t, "patched pod %q status to Phase=Failed, Reason=Evicted", podName)
 
 	// Wait for the status to be observable.
 	framework.WaitFor(t, defaultTimeout,

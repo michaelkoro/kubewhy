@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -33,11 +34,11 @@ func TestVolumeDiagnosis(t *testing.T) {
 // (and fail) the mount.
 func testMissingPVC(t *testing.T) {
 	podName := fmt.Sprintf("test-missing-pvc-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — mounting non-existent PVC", podName)
+	framework.TLog(t, "deploying pod %q — mounting non-existent PVC", podName)
 
 	nodeName := firstNodeName(t)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: podName},
 		Spec: corev1.PodSpec{
 			NodeName:      nodeName,
@@ -60,7 +61,7 @@ func testMissingPVC(t *testing.T) {
 				},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	waitForEvent(t, podName, "FailedMount", 2*time.Minute)
 	assertCategory(t, podName, "VolumeMount")

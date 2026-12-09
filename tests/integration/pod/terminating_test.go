@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -31,23 +32,23 @@ func TestTerminatingDiagnosis(t *testing.T) {
 // report StuckTerminating once the grace period has elapsed.
 func testStuckFinalizer(t *testing.T) {
 	podName := fmt.Sprintf("test-stuck-terminating-%d", time.Now().UnixNano())
-	tLog(t, "deploying pod %q — with blocking finalizer", podName)
+	framework.TLog(t, "deploying pod %q — with blocking finalizer", podName)
 
-	deployPod(t, &corev1.Pod{
+	framework.DeployPod(t, &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:       podName,
 			Finalizers: []string{"kubewhy.io/test-blocker"},
 		},
 		Spec: corev1.PodSpec{
 			TerminationGracePeriodSeconds: int64Ptr(1),
-			RestartPolicy:                corev1.RestartPolicyNever,
+			RestartPolicy:                 corev1.RestartPolicyNever,
 			Containers: []corev1.Container{{
 				Name:    "app",
 				Image:   "busybox:latest",
 				Command: []string{"sh", "-c", "sleep 3600"},
 			}},
 		},
-	})
+	}, env, clientset)
 
 	// Wait for the pod to be Running before issuing the delete.
 	waitForPodRunning(t, podName, defaultTimeout)
@@ -61,7 +62,7 @@ func testStuckFinalizer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("delete pod %q: %v", podName, err)
 	}
-	tLog(t, "issued delete for pod %q", podName)
+	framework.TLog(t, "issued delete for pod %q", podName)
 
 	waitForDeletionTimestamp(t, podName, defaultTimeout)
 

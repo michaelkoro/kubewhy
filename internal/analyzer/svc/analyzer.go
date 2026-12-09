@@ -46,6 +46,7 @@ func (a *SvcAnalyzer) runChecks(ctx context.Context, svc *corev1.Service, events
 	var issues []framework.DiagnosisResult
 
 	issues = append(issues, a.checkSelectorLabels(svc, selectedPods)...)
+	issues = append(issues, a.checkServicePortConfiguration(svc, selectedPods)...)
 
 	checkers := []func(*corev1.Service, *corev1.EventList) []framework.DiagnosisResult{
 		//a.checkSelectorLabels, // labels.go   — service selector labels failures

@@ -5,7 +5,6 @@ package podintegration
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -15,40 +14,6 @@ import (
 
 	"github.com/michaelkoro/kubewhy/tests/integration/framework"
 )
-
-// tLog writes directly to stderr so the message appears immediately in the
-// terminal, bypassing Go's test-output buffer which only flushes at subtest
-// completion. Use this instead of t.Logf for progress messages that should
-// be visible while the subtest is still running.
-func tLog(t *testing.T, format string, args ...any) {
-	t.Helper()
-	fmt.Fprintf(os.Stderr, "\t    --- %s: %s\n", t.Name(), fmt.Sprintf(format, args...))
-}
-
-// deployPod creates the given pod in the shared test namespace and registers a
-// t.Cleanup that force-deletes it when the test (or subtest) finishes.
-func deployPod(t *testing.T, spec *corev1.Pod) *corev1.Pod {
-	t.Helper()
-
-	spec.Namespace = env.Namespace
-	created, err := clientset.CoreV1().Pods(env.Namespace).Create(
-		context.Background(), spec, metav1.CreateOptions{},
-	)
-	if err != nil {
-		t.Fatalf("create pod %q: %v", spec.Name, err)
-	}
-	tLog(t, "created pod %q (namespace: %s)", created.Name, created.Namespace)
-
-	t.Cleanup(func() {
-		grace := int64(0)
-		_ = clientset.CoreV1().Pods(env.Namespace).Delete(
-			context.Background(), created.Name,
-			metav1.DeleteOptions{GracePeriodSeconds: &grace},
-		)
-	})
-
-	return created
-}
 
 // waitForWaitingReason blocks until any container in the pod has the given
 // waiting reason (e.g. "ImagePullBackOff", "CrashLoopBackOff").
@@ -69,7 +34,7 @@ func waitForWaitingReason(t *testing.T, podName, reason string, timeout time.Dur
 		describePod,
 	)
 	if pod != nil {
-		tLog(t, "pod status: %s", describePod(pod))
+		framework.TLog(t, "pod status: %s", describePod(pod))
 	}
 }
 
@@ -95,7 +60,7 @@ func waitForTerminatedReason(t *testing.T, podName, reason string, timeout time.
 		describePod,
 	)
 	if pod != nil {
-		tLog(t, "pod status: %s", describePod(pod))
+		framework.TLog(t, "pod status: %s", describePod(pod))
 	}
 }
 
@@ -111,12 +76,12 @@ func assertCategory(t *testing.T, podName, wantCategory string) {
 
 	for _, issue := range diagnosis.Issues {
 		if issue.Category == wantCategory {
-			tLog(t, "PASS: found expected category %q — %s", wantCategory, issue.Summary)
+			framework.TLog(t, "PASS: found expected category %q — %s", wantCategory, issue.Summary)
 			return
 		}
 	}
 
-	tLog(t, "Pod diagnosis output:\n%s", diagnosis.Format())
+	framework.TLog(t, "Pod diagnosis output:\n%s", diagnosis.Format())
 	t.Errorf("expected a DiagnosisResult with Category=%q, but none was found", wantCategory)
 
 }
@@ -143,7 +108,7 @@ func waitForUnhealthyEvent(t *testing.T, podName string, timeout time.Duration) 
 			return fmt.Sprintf("waiting for Unhealthy event for pod %q (%d events so far)", podName, len(evs.Items))
 		},
 	)
-	tLog(t, "pod %q has received an Unhealthy probe event", podName)
+	framework.TLog(t, "pod %q has received an Unhealthy probe event", podName)
 }
 
 // waitForContainersNotReady blocks until the pod is Running and its
@@ -171,7 +136,7 @@ func waitForContainersNotReady(t *testing.T, podName string, timeout time.Durati
 		},
 	)
 	if pod != nil {
-		tLog(t, "pod %q is Running with ContainersReady=False", podName)
+		framework.TLog(t, "pod %q is Running with ContainersReady=False", podName)
 	}
 }
 
@@ -203,7 +168,7 @@ func waitForUnschedulable(t *testing.T, podName string, timeout time.Duration) {
 	if pod != nil {
 		for _, cond := range pod.Status.Conditions {
 			if cond.Type == corev1.PodScheduled {
-				tLog(t, "scheduling condition: %s — %s", cond.Status, cond.Message)
+				framework.TLog(t, "scheduling condition: %s — %s", cond.Status, cond.Message)
 				return
 			}
 		}
@@ -229,7 +194,7 @@ func waitForInitContainerWaitingReason(t *testing.T, podName, reason string, tim
 		describeInitPod,
 	)
 	if pod != nil {
-		tLog(t, "pod init container status: %s", describeInitPod(pod))
+		framework.TLog(t, "pod init container status: %s", describeInitPod(pod))
 	}
 }
 
@@ -248,7 +213,7 @@ func waitForPodRunning(t *testing.T, podName string, timeout time.Duration) {
 		},
 	)
 	if pod != nil {
-		tLog(t, "pod %q is Running", podName)
+		framework.TLog(t, "pod %q is Running", podName)
 	}
 }
 
@@ -272,7 +237,7 @@ func waitForEvent(t *testing.T, podName, reason string, timeout time.Duration) {
 			return fmt.Sprintf("waiting for %s event for pod %q (%d events so far)", reason, podName, len(evs.Items))
 		},
 	)
-	tLog(t, "pod %q has received a %s event", podName, reason)
+	framework.TLog(t, "pod %q has received a %s event", podName, reason)
 }
 
 // waitForDeletionTimestamp blocks until the pod has a non-nil DeletionTimestamp,
@@ -290,7 +255,7 @@ func waitForDeletionTimestamp(t *testing.T, podName string, timeout time.Duratio
 			return fmt.Sprintf("phase=%s deletionTimestamp=%v", p.Status.Phase, p.DeletionTimestamp)
 		},
 	)
-	tLog(t, "pod %q has DeletionTimestamp set", podName)
+	framework.TLog(t, "pod %q has DeletionTimestamp set", podName)
 }
 
 // describePod formats all container states into a single log-friendly string,
