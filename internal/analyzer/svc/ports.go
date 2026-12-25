@@ -16,6 +16,17 @@ type port struct {
 func (a *SvcAnalyzer) checkServicePortConfiguration(svc *corev1.Service, selectedPods selectedPods) []framework.DiagnosisResult {
 	var selectedPodsPorts []port
 	var contains bool
+	if len(svc.Spec.Ports) == 0 {
+		return []framework.DiagnosisResult{
+			{
+				Severity:   framework.SeverityWarning,
+				Category:   "ServicePortConfiguration",
+				Summary:    "Service has no ports defined",
+				Details:    "The service has no ports defined, which means it will not route traffic to any pods.",
+				Suggestion: "Ensure that the service has at least one port defined.",
+			},
+		}
+	}
 	for _, pod := range selectedPods.items {
 		selectedPodsPorts = append(selectedPodsPorts, getContainerPorts(pod)...)
 	}

@@ -44,3 +44,28 @@ func DeployPod(t *testing.T, spec *corev1.Pod, env *Env, clientset *kubernetes.C
 
 	return created
 }
+
+// deployService creates the given service in the shared test namespace and registers a
+// t.Cleanup that force-deletes it when the test (or subtest) finishes.
+func DeployService(t *testing.T, spec *corev1.Service, env *Env, clientset *kubernetes.Clientset) *corev1.Service {
+	t.Helper()
+
+	spec.Namespace = env.Namespace
+	created, err := clientset.CoreV1().Services(env.Namespace).Create(
+		context.Background(), spec, metav1.CreateOptions{},
+	)
+	if err != nil {
+		t.Fatalf("create service %q: %v", spec.Name, err)
+	}
+	TLog(t, "created service %q (namespace: %s)", created.Name, created.Namespace)
+
+	t.Cleanup(func() {
+		grace := int64(0)
+		_ = clientset.CoreV1().Services(env.Namespace).Delete(
+			context.Background(), created.Name,
+			metav1.DeleteOptions{GracePeriodSeconds: &grace},
+		)
+	})
+
+	return created
+}
